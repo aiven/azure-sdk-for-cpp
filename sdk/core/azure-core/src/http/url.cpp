@@ -27,6 +27,18 @@ Url::Url(std::string const& url)
     }
   }
 
+  if (urlIter != url.end() && *urlIter == '[')
+  {
+    ++urlIter;
+    auto const hostIter = std::find(urlIter, url.end(), ']');
+    if (hostIter == url.end())
+    {
+      throw std::invalid_argument("The IPv6 host is missing the closing bracket.");
+    }
+    m_host = std::string(urlIter, hostIter);
+    urlIter = hostIter + 1;
+  }
+  else
   {
     auto const hostIter
         = std::find_if(urlIter, url.end(), [](auto c) { return c == '/' || c == '?' || c == ':'; });
@@ -208,7 +220,14 @@ std::string Url::GetUrlWithoutQuery(bool relative) const
     {
       url += m_scheme + "://";
     }
-    url += m_host;
+    if (m_host.find(':') != std::string::npos)
+    {
+      url += "[" + m_host + "]";
+    }
+    else
+    {
+      url += m_host;
+    }
     if (m_port != 0)
     {
       url += ":" + std::to_string(m_port);
